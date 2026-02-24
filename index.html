@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Agenda & SLA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; }
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body class="p-6 md:p-12 font-sans">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-bold text-blue-400 mb-2">Painel de Disponibilidade</h1>
+            <p class="text-slate-400">Acompanhamento em tempo real de agendas e janelas de SLA</p>
+        </header>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <section class="glass-card p-6 rounded-2xl shadow-xl">
+                <h2 class="text-2xl font-semibold mb-6 border-b border-slate-700 pb-2">📅 Minha Agenda Hoje</h2>
+                <div id="loading-agenda" class="text-slate-500 italic">Carregando dados...</div>
+                <ul id="agenda-list" class="space-y-4">
+                    </ul>
+            </section>
+
+            <section class="glass-card p-6 rounded-2xl shadow-xl">
+                <h2 class="text-2xl font-semibold mb-6 border-b border-slate-700 pb-2">⏳ Janelas de SLA</h2>
+                <div id="loading-sla" class="text-slate-500 italic">Carregando dados...</div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-blue-300 border-b border-slate-700">
+                                <th class="p-3">Categoria</th>
+                                <th class="p-3">Tempo</th>
+                                <th class="p-3">Janela</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sla-table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO: COLE SEU LINK CSV DO GOOGLE SHEETS AQUI ---
+        const SHEET_URL = 'COLE_AQUI_SEU_LINK_DO_GOOGLE_SHEETS_CSV';
+
+        function loadData() {
+            Papa.parse(SHEET_URL, {
+                download: true,
+                header: true,
+                complete: function(results) {
+                    renderData(results.data);
+                },
+                error: function(err) {
+                    console.error("Erro ao carregar dados:", err);
+                    document.getElementById('loading-agenda').innerText = "Erro ao carregar link CSV.";
+                }
+            });
+        }
+
+        function renderData(data) {
+            const agendaList = document.getElementById('agenda-list');
+            const slaBody = document.getElementById('sla-table-body');
+            
+            // Limpa carregando
+            document.getElementById('loading-agenda').style.display = 'none';
+            document.getElementById('loading-sla').style.display = 'none';
+
+            // Filtrar e Renderizar Agenda (Supondo colunas: 'Horario', 'Evento', 'Status')
+            data.filter(row => row.Horario).forEach(row => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center p-3 bg-slate-800 rounded-lg hover:bg-slate-700 transition";
+                li.innerHTML = `
+                    <div>
+                        <span class="text-blue-300 font-mono font-bold">${row.Horario}</span>
+                        <span class="ml-4">${row.Evento}</span>
+                    </div>
+                    <span class="px-3 py-1 text-xs rounded-full font-bold bg-blue-900 text-blue-200 uppercase">${row.Status || 'Confirmado'}</span>
+                `;
+                agendaList.appendChild(li);
+            });
+
+            // Renderizar SLA (Supondo colunas: 'Categoria', 'Tempo', 'Janela')
+            data.filter(row => row.Categoria).forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-800 hover:bg-slate-800/50";
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold">${row.Categoria}</td>
+                    <td class="p-3 text-slate-300">${row.Tempo}</td>
+                    <td class="p-3 text-slate-300 text-sm">${row.Janela}</td>
+                `;
+                slaBody.appendChild(tr);
+            });
+        }
+
+        // Inicia a busca se a URL estiver presente
+        if (SHEET_URL !== 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxxNjv8sqIHR8dr2d2CiXqhIztbjYQ4W1sJ9_vEFOgceWqfhAVLx8X5nguzrOZ8SFAtNL-F6Eo0u-r/pub?output=csv') {
+            loadData();
+        }
+    </script>
+</body>
+</html>
